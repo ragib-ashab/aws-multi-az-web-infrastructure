@@ -6,48 +6,6 @@ A fault-tolerant, auto-scaling two-tier PHP/MariaDB web application architecture
 
 ![AWS Multi-AZ Architecture](architecture/multi-az-architecture.png)
 
-```mermaid
-graph TD
-    Internet((Internet)) --> IGW[Internet Gateway]
-    IGW --> ALB[Application Load Balancer]
-    IGW --> Bastion[Bastion Host]
-    IGW --> NAT[Single NAT Gateway]
-
-    subgraph VPC ["CafeVPC (10.0.0.0/16 — us-east-1)"]
-        subgraph AZ1 ["Availability Zone 1 (us-east-1a)"]
-            subgraph Pub1 ["Public Subnet (10.0.1.0/24)"]
-                Bastion
-                NAT
-            end
-            subgraph Priv1 ["Private Subnet (10.0.2.0/24)"]
-                EC2_1["EC2 Web Tier (ASG)"]
-                RDS_Standby[(MariaDB RDS Standby)]
-            end
-        end
-
-        subgraph AZ2 ["Availability Zone 2 (us-east-1b)"]
-            subgraph Pub2 ["Public Subnet (10.0.11.0/24)"]
-                ALB_Node[ALB Multi-AZ Entry]
-            end
-            subgraph Priv2 ["Private Subnet (10.0.12.0/24)"]
-                EC2_2["EC2 Web Tier (ASG)"]
-                RDS_Primary[(MariaDB RDS Primary)]
-            end
-        end
-    end
-
-    ALB --> EC2_1
-    ALB --> EC2_2
-    Bastion -. SSH .-> EC2_1
-    Bastion -. SSH .-> EC2_2
-    EC2_1 -. Outbound Updates .-> NAT
-    EC2_2 -. Outbound Updates .-> NAT
-    EC2_1 --> RDS_Primary
-    EC2_2 --> RDS_Primary
-    RDS_Primary -. Synchronous Replication .-> RDS_Standby
-    EC2_1 --> Managed["Secrets Manager · S3 · CloudWatch · SSM"]
-    EC2_2 --> Managed
-```
 
 ## Core Components & Design Decisions
 
